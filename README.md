@@ -69,6 +69,8 @@ O CI repete a disputa pela última unidade contra os contêineres reais.
 git clone https://github.com/Willianpimenta/estoque-sem-venda-dupla
 cd estoque-sem-venda-dupla
 docker compose up --build
+# em outro terminal, para começar com dados de exemplo:
+docker compose exec api node dist/scripts/seed.js
 ```
 
 Painel em <http://localhost:3334> e documentação da API em <http://localhost:3334/docs>. As tabelas são criadas sozinhas.

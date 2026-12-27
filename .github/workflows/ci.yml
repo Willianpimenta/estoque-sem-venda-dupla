@@ -15,7 +15,7 @@ jobs:
           POSTGRES_USER: estoque
           POSTGRES_PASSWORD: estoque
           POSTGRES_DB: estoque
-        ports: ["5432:5432"]
+        ports: ["5434:5432"]
         options: --health-cmd "pg_isready -U estoque" --health-interval 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
@@ -46,5 +46,7 @@ jobs:
           { comprar & comprar & wait; } | sort | tee resultado.txt
           test "$(paste -sd, resultado.txt)" = "201,409"
           curl -fsS localhost:3334/ | grep -q 'Estoque'
+      - name: Dados de exemplo
+        run: docker compose exec -T api node dist/scripts/seed.js
       - if: failure()
         run: docker compose logs

@@ -5,7 +5,7 @@ import { criarPool, migrar } from '../src/shared/banco.js';
 
 /** Cria um banco limpo só para o arquivo de teste. */
 export async function bancoDeTeste(nome: string) {
-  const base = process.env.TEST_DATABASE_URL ?? 'postgres://estoque:estoque@localhost:5432/estoque';
+  const base = process.env.TEST_DATABASE_URL ?? 'postgres://estoque:estoque@localhost:5434/estoque';
   const admin = new pg.Client({ connectionString: base });
   await admin.connect();
   await admin.query(`DROP DATABASE IF EXISTS ${nome} WITH (FORCE)`);
