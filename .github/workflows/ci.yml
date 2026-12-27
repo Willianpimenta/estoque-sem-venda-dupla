@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: estoque
+          POSTGRES_PASSWORD: estoque
+          POSTGRES_DB: estoque
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U estoque" --health-interval 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: testes
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sobe tudo com um comando
+        run: docker compose up -d --build --wait
+      - name: Duas compras simultâneas da última unidade
+        run: |
+          ID=$(curl -fsS localhost:3334/api/produtos -H 'Content-Type: application/json' \
+            -d '{"sku":"CI-1","nome":"Última unidade","precoCentavos":100,"quantidade":1}' | jq .id)
+          comprar() {
+            curl -s -o /dev/null -w '%{http_code}\n' localhost:3334/api/pedidos -H 'Content-Type: application/json' \
+              -d "{\"cliente\":\"CI\",\"itens\":[{\"produtoId\":$ID,\"quantidade\":1}]}"
+          }
+          { comprar & comprar & wait; } | sort | tee resultado.txt
+          test "$(paste -sd, resultado.txt)" = "201,409"
+          curl -fsS localhost:3334/ | grep -q 'Estoque'
+      - if: failure()
+        run: docker compose logs
